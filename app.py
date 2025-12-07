@@ -1,288 +1,335 @@
 # app.py
 """
-SOW Automation - Aplicación Streamlit
-Interfaz para generar Statements of Work automáticamente
+🚀 STREAMLIT APP - SOW AUTOMATION SYSTEM
+Motor de generación automática de Statements of Work
 """
 
 import streamlit as st
-from datetime import date, datetime
-from src.models.schemas import SOWRequest, ClientData, ServiceItem
+from datetime import date, timedelta
+from src.models.schemas import (
+    SOWRequest,
+    ClientData,
+    ServiceItem,
+    ServiceType
+)
+from src.config.settings import APP_NAME, APP_VERSION
 
-# ============================================
-# CONFIGURACIÓN DE LA PÁGINA
-# ============================================
+
+# ============================================================
+# CONFIG STREAMLIT
+# ============================================================
 
 st.set_page_config(
-    page_title="SOW Generator",
+    page_title=f"{APP_NAME} v{APP_VERSION}",
     page_icon="📄",
     layout="wide",
     initial_sidebar_state="expanded"
 )
 
-# ============================================
+# ============================================================
 # HEADER
-# ============================================
+# ============================================================
 
-st.title("🔒 Generador Automático de SOW")
-st.markdown("**Crea Statements of Work profesionales en segundos**")
+st.markdown("""
+    <style>
+    .main-header {
+        font-size: 2.5em;
+        color: #1f6f78;
+        margin-bottom: 10px;
+    }
+    .sub-header {
+        font-size: 1.1em;
+        color: #666;
+        margin-bottom: 20px;
+    }
+    </style>
+    """, unsafe_allow_html=True)
+
+st.markdown('<div class="main-header">📋 SOW Automation System</div>', unsafe_allow_html=True)
+st.markdown('<div class="sub-header">Genera Statements of Work en segundos</div>', unsafe_allow_html=True)
+
 st.divider()
 
-# ============================================
-# CREAR TABS
-# ============================================
+# ============================================================
+# SIDEBAR - INFORMACIÓN
+# ============================================================
 
-tab1, tab2, tab3 = st.tabs([
-    "📝 Generar SOW",
-    "📊 Información",
-    "⚙️ Configuración"
-])
+with st.sidebar:
+    st.markdown("### 📊 Sistema de Información")
+    st.info(f"""
+    **Versión:** {APP_VERSION}
+    
+    **Funcionalidades:**
+    - ✅ Formulario validado
+    - ✅ Generación Word
+    - ✅ Descarga documentos
+    """)
+    
+    st.markdown("---")
+    st.markdown("### 🔧 Servicios Disponibles")
+    for service in ServiceType:
+        st.caption(f"✓ {service.value}")
 
-# ============================================
-# TAB 1: GENERAR SOW
-# ============================================
+# ============================================================
+# MAIN FORM
+# ============================================================
 
-with tab1:
-    st.header("Crear Nuevo SOW")
+st.markdown("### 🎯 FORMULARIO SOW")
+st.info("Completa los campos para generar tu Statement of Work")
+
+# Dividir en 2 columnas
+col1, col2 = st.columns(2)
+
+# ---- COLUMNA 1: DATOS CLIENTE ----
+with col1:
+    st.markdown("#### 👤 Datos del Cliente")
     
-    col1, col2 = st.columns(2)
-    
-    with col1:
-        st.subheader("📋 Datos del Cliente")
-        
-        client_name = st.text_input(
-            "Nombre de Empresa",
-            value="Acme Corporation",
-            help="Nombre completo de la empresa cliente"
-        )
-        
-        client_email = st.text_input(
-            "Email de Contacto",
-            value="john@acme.com",
-            help="Email válido del cliente"
-        )
-        
-        industry = st.selectbox(
-            "Industria/Sector",
-            [
-                "Finance",
-                "Healthcare",
-                "Technology",
-                "Retail",
-                "Manufacturing",
-                "Government",
-                "Education",
-                "Otro"
-            ],
-            help="Sector económico del cliente"
-        )
-        
-        contact_person = st.text_input(
-            "Persona de Contacto",
-            value="John Doe",
-            help="Nombre del responsable del proyecto"
-        )
-    
-    with col2:
-        st.subheader("⚙️ Datos del Servicio")
-        
-        service_type = st.selectbox(
-            "Tipo de Servicio",
-            [
-                "penetration_testing",
-                "security_audit",
-                "incident_response",
-                "compliance_consulting",
-                "vulnerability_assessment"
-            ],
-            help="Selecciona el tipo de servicio de ciberseguridad"
-        )
-        
-        timeline_weeks = st.slider(
-            "Duración del Proyecto",
-            min_value=1,
-            max_value=24,
-            value=4,
-            step=1,
-            help="Duración estimada en semanas"
-        )
-        
-        start_date = st.date_input(
-            "Fecha de Inicio",
-            value=date.today(),
-            help="Cuándo comienza el proyecto"
-        )
-    
-    st.divider()
-    
-    st.subheader("💼 Scope de Trabajo (Items de Servicio)")
-    
-    num_items = st.number_input(
-        "¿Cuántos items de servicio?",
-        min_value=1,
-        max_value=10,
-        value=2,
-        help="Número de servicios incluidos en el SOW"
+    client_name = st.text_input(
+        "Nombre de la empresa",
+        placeholder="Acme Corporation",
+        help="Nombre oficial de la empresa cliente"
     )
     
-    scope_items = []
+    client_email = st.text_input(
+        "Email de contacto",
+        placeholder="john@acme.com",
+        help="Email principal del cliente"
+    )
     
-    for i in range(num_items):
-        st.markdown(f"**Item {i+1}**")
+    client_industry = st.selectbox(
+        "Sector industrial",
+        options=[
+            "Technology",
+            "Finance",
+            "Healthcare",
+            "Retail",
+            "Manufacturing",
+            "Energy",
+            "Other"
+        ],
+        help="Sector de la empresa cliente"
+    )
+    
+    client_contact = st.text_input(
+        "Persona de contacto",
+        placeholder="John Doe",
+        help="Nombre de la persona de contacto"
+    )
+
+# ---- COLUMNA 2: DATOS PROYECTO ----
+with col2:
+    st.markdown("#### 🎯 Detalles del Proyecto")
+    
+    service_type = st.selectbox(
+        "Tipo de servicio",
+        options=[st.value for st in ServiceType],
+        help="Selecciona el tipo de servicio a ofrecer"
+    )
+    
+    timeline_weeks = st.slider(
+        "Duración del proyecto (semanas)",
+        min_value=1,
+        max_value=26,
+        value=4,
+        help="¿Cuántas semanas durará el proyecto?"
+    )
+    
+    start_date = st.date_input(
+        "Fecha de inicio",
+        value=date.today(),
+        help="Cuándo comienza el proyecto"
+    )
+
+# ============================================================
+# SCOPE ITEMS (SERVICIOS/TAREAS)
+# ============================================================
+
+st.divider()
+st.markdown("### 📦 ALCANCE DEL PROYECTO")
+st.info("Define los servicios/tareas que incluye este SOW")
+
+# Dinámico: Agregar items
+num_items = st.number_input(
+    "¿Cuántos servicios incluye?",
+    min_value=1,
+    max_value=10,
+    value=2,
+    help="Cantidad de items en el alcance"
+)
+
+scope_items = []
+
+for i in range(num_items):
+    with st.expander(f"📝 Servicio {i+1}", expanded=(i == 0)):
+        col_a, col_b = st.columns(2)
         
-        col1, col2, col3 = st.columns([2, 1, 1])
-        
-        with col1:
-            service_name = st.text_input(
-                f"Nombre del Servicio {i+1}",
-                value=f"Service {i+1}" if i > 0 else "External Penetration Test",
-                key=f"service_name_{i}",
-                help="Descripción breve del servicio"
+        with col_a:
+            item_name = st.text_input(
+                "Nombre del servicio",
+                key=f"item_name_{i}",
+                placeholder="Penetration Testing",
+                help="Nombre breve del servicio"
             )
-        
-        with col2:
-            hours = st.number_input(
-                f"Horas {i+1}",
+            
+            item_hours = st.number_input(
+                "Horas estimadas",
+                key=f"item_hours_{i}",
                 min_value=1,
                 max_value=1000,
                 value=40,
-                key=f"hours_{i}",
-                help="Horas de trabajo estimadas"
+                help="Cantidad de horas para este servicio"
             )
         
-        with col3:
-            rate = st.number_input(
-                f"Tarifa USD/h {i+1}",
-                min_value=50.0,
-                max_value=500.0,
+        with col_b:
+            item_rate = st.number_input(
+                "Tarifa por hora ($)",
+                key=f"item_rate_{i}",
+                min_value=10.0,
+                max_value=10000.0,
                 value=150.0,
                 step=10.0,
-                key=f"rate_{i}",
-                help="Tarifa por hora en dólares"
+                help="Tarifa por hora"
             )
         
-        if service_name:
-            scope_items.append(ServiceItem(
-                name=service_name,
-                description=service_name,
-                hours=int(hours),
-                rate=float(rate)
-            ))
+        item_description = st.text_area(
+            "Descripción del servicio",
+            key=f"item_description_{i}",
+            placeholder="Ingresa una descripción detallada del servicio (mínimo 5 caracteres)",
+            height=80,
+            help="Descripción completa del servicio - mínimo 5 caracteres"
+        )
         
-        st.divider()
+        # Agregar a lista
+        if item_name and item_description:
+            scope_items.append(
+                ServiceItem(
+                    name=item_name,
+                    description=item_description,
+                    hours=int(item_hours),
+                    rate=float(item_rate)
+                )
+            )
+
+# ============================================================
+# RESUMEN Y VALIDACIÓN
+# ============================================================
+
+st.divider()
+st.markdown("### 📊 RESUMEN")
+
+# Calcular totales
+if scope_items:
+    total_hours = sum(item.hours for item in scope_items)
+    total_cost = sum(item.hours * item.rate for item in scope_items)
     
-    col1, col2, col3 = st.columns([1, 2, 1])
+    col_sum1, col_sum2, col_sum3 = st.columns(3)
     
-    with col2:
-        if st.button("✨ GENERAR SOW", use_container_width=True):
+    with col_sum1:
+        st.metric(
+            label="Total de horas",
+            value=f"{total_hours}h",
+            delta="estimado"
+        )
+    
+    with col_sum2:
+        st.metric(
+            label="Costo total",
+            value=f"${total_cost:,.0f}",
+            delta="estimado"
+        )
+    
+    with col_sum3:
+        st.metric(
+            label="Duración",
+            value=f"{timeline_weeks} semanas",
+            delta="proyecto"
+        )
+
+# ============================================================
+# GENERAR SOW
+# ============================================================
+
+st.divider()
+
+if st.button("✨ GENERAR SOW", use_container_width=True, type="primary"):
+    # Validar campos
+    errors = []
+    
+    if not client_name:
+        errors.append("❌ Nombre de empresa requerido")
+    if not client_email:
+        errors.append("❌ Email de contacto requerido")
+    if not client_contact:
+        errors.append("❌ Persona de contacto requerida")
+    if not scope_items:
+        errors.append("❌ Al menos un servicio es requerido")
+    
+    if errors:
+        st.error("\n".join(errors))
+    else:
+        try:
+            # Crear objeto SOW
+            sow_request = SOWRequest(
+                service_type=service_type,
+                client=ClientData(
+                    name=client_name,
+                    email=client_email,
+                    industry=client_industry,
+                    contact_person=client_contact
+                ),
+                scope_items=scope_items,
+                timeline_weeks=timeline_weeks,
+                start_date=start_date
+            )
+            
+            st.success("✅ Datos validados correctamente")
+            
+            with st.expander("👨‍💻 Ver datos en JSON"):
+                st.json(sow_request.model_dump())
+            
+            # ============================================================
+            # GENERAR Y DESCARGAR DOCUMENTO
+            # ============================================================
+            st.divider()
+            st.markdown("### 📥 Descargar Documento")
             
             try:
-                if not scope_items:
-                    st.error("❌ Debes ingresar al menos un item de servicio")
-                else:
-                    sow_request = SOWRequest(
-                        service_type=service_type,
-                        client=ClientData(
-                            name=client_name,
-                            email=client_email,
-                            industry=industry,
-                            contact_person=contact_person
-                        ),
-                        scope_items=scope_items,
-                        timeline_weeks=timeline_weeks,
-                        start_date=start_date
-                    )
-                    
-                    st.success(f"✅ SOW validado correctamente para {client_name}")
-                    
-                    st.markdown("### 📊 Resumen del SOW")
-                    
-                    col1, col2, col3, col4 = st.columns(4)
-                    with col1:
-                        st.metric("Cliente", client_name)
-                    with col2:
-                        st.metric("Tipo", service_type)
-                    with col3:
-                        st.metric("Duración", f"{timeline_weeks} sem")
-                    with col4:
-                        total_hours = sum(item.hours for item in scope_items)
-                        st.metric("Total Horas", total_hours)
-                    
-                    st.markdown("### 📋 Items Incluidos")
-                    for i, item in enumerate(scope_items, 1):
-                        with st.expander(f"Item {i}: {item.name}"):
-                            col1, col2, col3 = st.columns(3)
-                            with col1:
-                                st.write(f"**Horas:** {item.hours}")
-                            with col2:
-                                st.write(f"**Tarifa:** ${item.rate}/h")
-                            with col3:
-                                st.write(f"**Subtotal:** ${item.hours * item.rate:,.2f}")
-                    
-                    with st.expander("👨‍💻 Ver datos en JSON"):
-                        st.json(sow_request.dict())
-                    
-                    st.info("✅ Datos validados. Próximo paso: Generar documento Word (en desarrollo)")
-                    
+                from src.services.generator import SOWGenerator
+                from src.services.template_manager import TemplateManager
+                
+                # Generar documento
+                generator = SOWGenerator()
+                doc_bytes = generator.generate(sow_request)
+                
+                # Preparar nombre archivo
+                filename = f"SOW_{sow_request.client.name.replace(' ', '_')}.docx"
+                
+                # Mostrar botón de descarga
+                st.download_button(
+                    label="💾 Descargar SOW.docx",
+                    data=doc_bytes,
+                    file_name=filename,
+                    mime="application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+                )
+                
+                st.success("✅ Documento generado correctamente")
+                st.info(f"💡 Archivo listo: {filename}")
+                
             except Exception as e:
-                st.error(f"❌ Error en validación: {str(e)}")
-                st.info("Por favor, revisa los datos e intenta de nuevo")
+                st.error(f"❌ Error generando documento: {str(e)}")
+                st.info("Verifica que python-docx esté instalado: pip install python-docx")
+        
+        except Exception as e:
+            st.error(f"❌ Error de validación: {str(e)}")
+            st.info("Por favor, revisa los datos ingresados")
 
-# ============================================
-# TAB 2: INFORMACIÓN
-# ============================================
-
-with tab2:
-    st.header("ℹ️ Información del Proyecto")
-    
-    col1, col2 = st.columns(2)
-    
-    with col1:
-        st.markdown("### 🔄 Estado Actual")
-        st.markdown("""
-        - ✅ Validación de datos
-        - ✅ Modelo de datos Pydantic
-        - 🔄 Generación de documentos (en desarrollo)
-        - ❌ Descarga de documentos (próximo)
-        - ❌ Historial en BD (próximo)
-        """)
-    
-    with col2:
-        st.markdown("### 📅 Roadmap")
-        st.markdown("""
-        **Semana 1:** Planificación ✅
-        **Semana 2:** Generador Core 🔄
-        **Semana 3:** MVP Streamlit 🔄
-        **Semana 4:** Integración BD
-        **Semana 5:** Producción
-        """)
-
-# ============================================
-# TAB 3: CONFIGURACIÓN
-# ============================================
-
-with tab3:
-    st.header("⚙️ Configuración del Sistema")
-    
-    st.markdown("### 📊 Estado del Sistema")
-    
-    col1, col2, col3 = st.columns(3)
-    
-    with col1:
-        st.metric("Versión", "1.0")
-    
-    with col2:
-        st.metric("Estado", "✅ Desarrollo")
-    
-    with col3:
-        st.metric("Año", "2024")
-
-# ============================================
+# ============================================================
 # FOOTER
-# ============================================
+# ============================================================
 
 st.divider()
 st.markdown("""
----
-**SOW Automation v1.0** | Generador de Statements of Work  
-Desarrollado con ❤️ | 2024
-""")
+    <div style='text-align: center; color: #999; font-size: 0.9em;'>
+    <p>SOW Automation System v{} | Powered by Streamlit</p>
+    </div>
+    """.format(APP_VERSION), unsafe_allow_html=True)

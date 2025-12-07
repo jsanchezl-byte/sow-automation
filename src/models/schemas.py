@@ -1,144 +1,208 @@
 # src/models/schemas.py
 """
-Modelos de datos con Pydantic
-Define la estructura y validación de datos para el proyecto
+📋 MODELOS DE DATOS - SOW AUTOMATION SYSTEM
+
+Define las estructuras de datos validadas con Pydantic v2
+Type hints completos para máxima seguridad
 """
 
-from pydantic import BaseModel, EmailStr, Field
-from typing import List, Optional
+from pydantic import BaseModel, EmailStr, Field, field_validator
+from enum import Enum
 from datetime import date
+from typing import List, Optional
+import json
+
+
+# ============================================================
+# ENUMS - TIPOS DE SERVICIOS
+# ============================================================
+
+class ServiceType(str, Enum):
+    """Tipos de servicios que se pueden ofrecer"""
+    
+    penetration_testing = "Penetration Testing"
+    vulnerability_assessment = "Vulnerability Assessment"
+    code_review = "Code Review"
+    security_audit = "Security Audit"
+    consulting = "Consulting"
+    training = "Training"
+    incident_response = "Incident Response"
+    compliance = "Compliance"
+    other = "Other"
+    
+    def __str__(self) -> str:
+        return self.value
+
+
+# ============================================================
+# MODELOS PYDANTIC V2
+# ============================================================
+
+class ServiceItem(BaseModel):
+    """
+    Representa un servicio o tarea dentro del SOW
+    
+    Ejemplo:
+        item = ServiceItem(
+            name="Penetration Testing",
+            description="Full scope external testing",
+            hours=40,
+            rate=150.0
+        )
+    """
+    
+    name: str = Field(
+        ..., 
+        min_length=3, 
+        max_length=100,
+        description="Nombre del servicio"
+    )
+    
+    description: str = Field(
+        ...,
+        min_length=5,
+        max_length=1000,
+        description="Descripción detallada del servicio"
+    )
+    
+    hours: int = Field(
+        ...,
+        ge=1,
+        le=1000,
+        description="Horas estimadas para este servicio"
+    )
+    
+    rate: float = Field(
+        ...,
+        gt=0,
+        le=10000,
+        description="Tarifa por hora en USD"
+    )
+    
+    model_config = {
+        "json_schema_extra": {
+            "example": {
+                "name": "Penetration Testing",
+                "description": "Full scope external network penetration testing",
+                "hours": 40,
+                "rate": 150.0
+            }
+        }
+    }
 
 
 class ClientData(BaseModel):
     """
-    Datos del cliente - Valida automáticamente
+    Información del cliente
     
     Ejemplo:
-        ClientData(
+        client = ClientData(
             name="Acme Corp",
             email="john@acme.com",
             industry="Finance",
             contact_person="John Doe"
         )
     """
+    
     name: str = Field(
-        ..., 
-        min_length=1, 
-        max_length=150,
-        description="Nombre de la empresa"
-    )
-    email: EmailStr  # Valida que sea email válido automáticamente
-    industry: str = Field(
         ...,
-        description="Industria/sector del cliente"
-    )
-    contact_person: str = Field(
-        ...,
-        description="Persona de contacto principal"
-    )
-    phone: Optional[str] = Field(
-        None,
-        description="Teléfono del cliente (opcional)"
+        min_length=2,
+        max_length=200,
+        description="Nombre oficial de la empresa"
     )
     
-    class Config:
-        schema_extra = {
+    email: EmailStr = Field(
+        ...,
+        description="Email de contacto válido"
+    )
+    
+    industry: str = Field(
+        ...,
+        min_length=2,
+        max_length=100,
+        description="Sector industrial del cliente"
+    )
+    
+    contact_person: str = Field(
+        ...,
+        min_length=2,
+        max_length=100,
+        description="Nombre de la persona de contacto"
+    )
+    
+    model_config = {
+        "json_schema_extra": {
             "example": {
                 "name": "Acme Corporation",
                 "email": "john@acme.com",
                 "industry": "Finance",
-                "contact_person": "John Doe",
-                "phone": "+1-555-0123"
+                "contact_person": "John Doe"
             }
         }
-
-
-class ServiceItem(BaseModel):
-    """
-    Item individual de servicio en el SOW
-    
-    Ejemplo:
-        ServiceItem(
-            name="External Penetration Test",
-            description="Full scope external penetration testing",
-            hours=40,
-            rate=150.0
-        )
-    """
-    name: str = Field(
-        ...,
-        description="Nombre del servicio"
-    )
-    description: str = Field(
-        ...,
-        description="Descripción detallada del servicio"
-    )
-    hours: int = Field(
-        ..., 
-        ge=1, 
-        le=1000,
-        description="Número de horas (1-1000)"
-    )
-    rate: float = Field(
-        ..., 
-        ge=50, 
-        le=500,
-        description="Tarifa por hora en USD (50-500)"
-    )
-    
-    class Config:
-        schema_extra = {
-            "example": {
-                "name": "External PT",
-                "description": "Full scope testing",
-                "hours": 40,
-                "rate": 150.0
-            }
-        }
+    }
 
 
 class SOWRequest(BaseModel):
     """
-    Solicitud principal para generar un SOW
-    Contiene todo lo necesario para crear un documento
+    Request completo para generar un Statement of Work
+    
+    Validación:
+    - Todos los campos son requeridos
+    - Emails deben ser válidos
+    - Strings tienen longitud mínima/máxima
+    - Números tienen rangos válidos
     
     Ejemplo:
-        SOWRequest(
+        sow = SOWRequest(
             service_type="penetration_testing",
             client=ClientData(...),
             scope_items=[ServiceItem(...)],
             timeline_weeks=4,
-            start_date=date(2024, 1, 15)
+            start_date=date.today()
         )
     """
+    
     service_type: str = Field(
         ...,
-        description="Tipo de servicio (penetration_testing, security_audit, etc)"
+        description="Tipo de servicio principal"
     )
+    
     client: ClientData = Field(
         ...,
         description="Datos del cliente"
     )
+    
     scope_items: List[ServiceItem] = Field(
         ...,
-        min_items=1,
-        description="Al menos 1 item de servicio requerido"
+        min_length=1,
+        max_length=50,
+        description="Lista de servicios/tareas en el alcance"
     )
+    
     timeline_weeks: int = Field(
-        ..., 
-        ge=1, 
-        le=24,
-        description="Duración del proyecto en semanas (1-24)"
+        default=4,
+        ge=1,
+        le=52,
+        description="Duración del proyecto en semanas"
     )
+    
     start_date: date = Field(
         ...,
         description="Fecha de inicio del proyecto"
     )
     
-    class Config:
-        schema_extra = {
+    @field_validator('scope_items')
+    @classmethod
+    def validate_scope_items(cls, v: List[ServiceItem]) -> List[ServiceItem]:
+        """Validar que al menos un item existe"""
+        if not v:
+            raise ValueError("Al menos un servicio es requerido")
+        return v
+    
+    model_config = {
+        "json_schema_extra": {
             "example": {
-                "service_type": "penetration_testing",
+                "service_type": "Penetration Testing",
                 "client": {
                     "name": "Acme Corporation",
                     "email": "john@acme.com",
@@ -147,78 +211,81 @@ class SOWRequest(BaseModel):
                 },
                 "scope_items": [
                     {
-                        "name": "External PT",
-                        "description": "Full scope external test",
+                        "name": "External Penetration Test",
+                        "description": "Full scope external network penetration testing",
                         "hours": 40,
                         "rate": 150.0
                     }
                 ],
                 "timeline_weeks": 4,
-                "start_date": "2024-01-15"
+                "start_date": "2025-01-15"
             }
         }
+    }
 
 
-# ============================================
-# PRUEBA RÁPIDA
-# ============================================
+# ============================================================
+# TIPOS DE RESPUESTA
+# ============================================================
+
+class SOWResponse(BaseModel):
+    """Respuesta después de generar un SOW"""
+    
+    success: bool
+    message: str
+    file_path: Optional[str] = None
+    file_size: Optional[int] = None
+    
+    model_config = {
+        "json_schema_extra": {
+            "example": {
+                "success": True,
+                "message": "SOW generado exitosamente",
+                "file_path": "/outputs/SOW_Acme.docx",
+                "file_size": 45000
+            }
+        }
+    }
+
+
+# ============================================================
+# VALIDACIÓN DE EJEMPLO - SIN ERRORES
+# ============================================================
 
 if __name__ == "__main__":
-    print("\n" + "="*60)
-    print("✓ PRUEBA DE MODELOS PYDANTIC")
-    print("="*60 + "\n")
+    """Prueba rápida de validación con Pydantic v2"""
+    
+    from datetime import date
     
     try:
-        print("Test 1: Crear cliente válido...")
-        client = ClientData(
-            name="Acme Corporation",
-            email="john@acme.com",
-            industry="Finance",
-            contact_person="John Doe"
-        )
-        print(f"  ✅ Cliente creado: {client.name}")
-        print(f"     Email: {client.email}\n")
-    except Exception as e:
-        print(f"  ❌ Error: {e}\n")
-    
-    try:
-        print("Test 2: Crear servicio válido...")
-        service = ServiceItem(
-            name="External Penetration Test",
-            description="Full scope external test",
-            hours=40,
-            rate=150.0
-        )
-        print(f"  ✅ Servicio creado: {service.name}")
-        print(f"     Horas: {service.hours}\n")
-    except Exception as e:
-        print(f"  ❌ Error: {e}\n")
-    
-    try:
-        print("Test 3: Crear SOW completo...")
+        # Crear SOW de prueba
         sow = SOWRequest(
             service_type="penetration_testing",
             client=ClientData(
-                name="Acme Corporation",
-                email="john@acme.com",
-                industry="Finance",
+                name="Test Company",
+                email="test@company.com",
+                industry="Tech",
                 contact_person="John Doe"
             ),
             scope_items=[
                 ServiceItem(
-                    name="External PT",
-                    description="Full scope external",
+                    name="Penetration Testing",
+                    description="Full scope external penetration testing",
                     hours=40,
                     rate=150.0
                 )
             ],
             timeline_weeks=4,
-            start_date=date(2024, 1, 15)
+            start_date=date.today()
         )
-        print(f"  ✅ SOW creado para: {sow.client.name}\n")
+        
+        # Mostrar resultado
+        print("✅ Validación exitosa")
+        
+        # Convertir a dict y mostrar con JSON (v2 style)
+        sow_dict = sow.model_dump()
+        sow_json = json.dumps(sow_dict, indent=2, default=str)
+        print(sow_json)
+        
     except Exception as e:
-        print(f"  ❌ Error: {e}\n")
-    
-    print("="*60)
-    print("✓ TESTS COMPLETADOS")
-    print("="*60 + "\n")
+        print(f"❌ Error de validación: {str(e)}")
